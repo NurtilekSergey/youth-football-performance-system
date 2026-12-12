@@ -3,7 +3,7 @@
 Diploma project, Software Engineering, Astana IT University.
 _Разработка системы мониторинга игровых показателей и формирования рекомендаций по тренировкам юных футболистов._
 
-**Status:** pre-defense 1 stage - analysis, design and planning complete; implementation not started (see [status](#current-status)).
+**Status:** pre-defense 1 stage complete; implementation started - backend skeleton and KPI engine in [src/backend](src/backend) (see [status](#current-status)).
 
 ## Problem statement
 Monitoring of training and performance in youth football is often informal (paper, spreadsheets, coach judgement), so individual data are scattered,
@@ -55,7 +55,8 @@ FastAPI (Python) - PostgreSQL - REST/OpenAPI - rule engine - React + TypeScript 
 
 ## Repository structure
 ```
-src/backend, src/frontend   application code (placeholders until implementation starts)
+src/backend                 FastAPI backend: API, auth/RBAC, migrations, KPI engine
+src/frontend                web client (placeholder until DIP-26)
 docs/                       proposal, literature review, comparisons, requirements, ADRs, plans
 diagrams/src, exports       editable diagram sources (Mermaid, Graphviz) and SVG/PNG exports
 api/                        OpenAPI contract and examples
@@ -70,11 +71,16 @@ data/synthetic/             synthetic test data only (never real player data)
 |---|---|
 | Analysis, literature, comparisons | Done (draft); interviews pending |
 | Requirements, architecture, prototype, verification plan | Done (draft v0.1) |
-| Backend / client implementation | Not started (DIP-21..26) |
+| Backend skeleton, auth/RBAC, DB migration (DIP-21) | Done, in review |
+| KPI engine with reference tests (DIP-22) | Done, in review |
+| Recommendations, import, web client (DIP-24..26) | Not started |
 | Evaluation / pilot | Planned (DIP-27) |
 
 ## Setup, execution and testing
-No runnable application yet. Automated deliverable checks:
+Backend (API + PostgreSQL): `docker compose up --build`, then open http://localhost:8000/docs.
+Details, local setup and backend tests: [src/backend/README.md](src/backend/README.md).
+
+Automated deliverable checks:
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt

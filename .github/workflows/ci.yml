@@ -9,3 +9,26 @@ jobs:
         with: {python-version: '3.12'}
       - run: pip install -r requirements-dev.txt
       - run: pytest -q
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: src/backend}
+    services:
+      postgres:
+        image: postgres:16
+        env: {POSTGRES_USER: yfpm, POSTGRES_PASSWORD: yfpm, POSTGRES_DB: yfpm}
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U yfpm" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://yfpm:yfpm@localhost:5432/yfpm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install -r requirements-dev.txt
+      - name: Migrations apply on PostgreSQL and match the models
+        run: alembic upgrade head && alembic check
+      - name: Unit and API tests (KPI engine coverage must stay >= 80%, NFR-07)
+        run: pytest --cov=app/kpi --cov-fail-under=80
