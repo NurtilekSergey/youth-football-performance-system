@@ -1,0 +1,28 @@
+# Local development stack: `docker compose up --build`, then open http://localhost:8000/docs
+# Credentials below are local-only placeholders; never reuse them anywhere real.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: yfpm
+      POSTGRES_PASSWORD: yfpm
+      POSTGRES_DB: yfpm
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yfpm"]
+      interval: 3s
+      retries: 10
+
+  backend:
+    build: ./src/backend
+    environment:
+      DATABASE_URL: postgresql://yfpm:yfpm@db:5432/yfpm
+      APP_SECRET_KEY: ${APP_SECRET_KEY:-change-me-local-only}
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+
+volumes:
+  pgdata:
