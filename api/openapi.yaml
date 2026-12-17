@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Youth Football Performance Monitoring API
-  version: 0.1.0-draft
+  version: 0.2.0-draft
   description: Draft contract (prototype for API-level interaction). Synthetic examples only.
 servers: [{url: http://localhost:8000/api/v1}]
 security: [{bearerAuth: []}]
@@ -12,9 +12,19 @@ paths:
       security: []
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Login'}}}}
       responses: {'200': {description: Token issued}, '401': {description: Invalid credentials}}
+  /auth/me:
+    get: {summary: Current user and role, responses: {'200': {description: OK}, '401': {description: Not authenticated}}}
+  /users:
+    post:
+      summary: Create user (admin)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UserCreate'}}}}
+      responses: {'201': {description: Created}, '403': {description: Forbidden}, '409': {description: E-mail already registered}}
   /teams:
     get: {summary: List teams visible to the user, responses: {'200': {description: OK}}}
-    post: {summary: Create team (admin), responses: {'201': {description: Created}, '403': {description: Forbidden}}}
+    post:
+      summary: Create team (admin)
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TeamCreate'}}}}
+      responses: {'201': {description: Created}, '403': {description: Forbidden}}
   /teams/{teamId}/players:
     get:
       summary: List players of a team
@@ -25,7 +35,16 @@ paths:
       summary: Create player (pseudonymised)
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/PlayerCreate'}}}}
       responses: {'201': {description: Created}, '422': {description: Validation error}}
+  /players/{playerId}:
+    get:
+      summary: Read a player
+      parameters: [{name: playerId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: OK}, '403': {description: Not your team}, '404': {description: Not found}}
   /players/{playerId}/tests:
+    get:
+      summary: Test history of a player
+      parameters: [{name: playerId, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: OK}, '403': {description: Not your team}}
     post:
       summary: Record a field-test result
       parameters: [{name: playerId, in: path, required: true, schema: {type: string, format: uuid}}]
@@ -61,6 +80,14 @@ components:
   securitySchemes: {bearerAuth: {type: http, scheme: bearer}}
   schemas:
     Login: {type: object, required: [email, password], properties: {email: {type: string}, password: {type: string}}}
+    UserCreate:
+      type: object
+      required: [email, password, role]
+      properties: {email: {type: string}, password: {type: string, minLength: 8}, full_name: {type: string}, role: {type: string, enum: [admin, analyst, coach]}}
+    TeamCreate:
+      type: object
+      required: [name, age_group, season]
+      properties: {name: {type: string}, age_group: {type: string, example: U14}, season: {type: string, example: '2026'}, coach_ids: {type: array, items: {type: string, format: uuid}}}
     PlayerCreate:
       type: object
       required: [pseudonym, birth_date, team_id, consent]
@@ -81,7 +108,24 @@ components:
       type: object
       properties:
         player_id: {type: string}
-        kpis: {type: array, items: {type: object, properties: {kpi_id: {type: string}, latest: {type: number}, z_score_cohort: {type: number}, cohort: {type: string, example: U14}, n_observations: {type: integer}}}}
+        age_group: {type: string, example: U14}
+        maturity_band: {type: string, enum: [pre_phv, circa_phv, post_phv, not_estimable]}
+        kpis:
+          type: array
+          items:
+            type: object
+            properties:
+              kpi_id: {type: string}
+              latest: {type: number, nullable: true}
+              latest_date: {type: string, format: date, nullable: true}
+              z_score_cohort: {type: number, nullable: true, description: positive = better than cohort}
+              percentile: {type: number, nullable: true}
+              cohort: {type: string, example: U14, nullable: true}
+              norm_source: {type: string, enum: [reference, cohort], nullable: true}
+              n_observations: {type: integer}
+              outlier: {type: boolean, description: '|z| > 3 (FR-17)'}
+              insufficient_data: {type: boolean, description: fewer than 3 observations (R-09)}
+              trend: {type: object, nullable: true, properties: {first: {type: number}, previous: {type: number, nullable: true}, change_from_first: {type: number}, change_from_previous: {type: number, nullable: true}, improved: {type: boolean, nullable: true}}}
     Recommendation:
       type: object
       required: [id, rule_id, text, rationale, inputs, rule_set_version]
