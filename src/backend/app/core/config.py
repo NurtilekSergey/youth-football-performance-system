@@ -1,7 +1,11 @@
 """Application settings, read from environment variables or a .env file (see config/.env.example)."""
 from functools import lru_cache
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+#: src/backend in the repository, /app in the Docker image.
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -16,6 +20,8 @@ class Settings(BaseSettings):
     bcrypt_rounds: int = 12
     #: Season used to derive age groups (e.g. U14). Configurable per academy.
     season_year: int = 2026
+    #: Recommendation rules (FR-13); docker-compose.yml mounts the file into the container.
+    rules_file: Path = BACKEND_DIR.parent.parent / "config" / "recommendation-rules.yaml"
 
     @property
     def sqlalchemy_url(self) -> str:

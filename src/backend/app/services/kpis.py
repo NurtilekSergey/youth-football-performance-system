@@ -4,7 +4,7 @@ from collections import defaultdict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.kpi import FIELD_TEST_KPIS, MaturityBand, Norm, Observation, select_norm, summarise_kpi
+from app.kpi import FIELD_TEST_KPIS, KpiResult, MaturityBand, Norm, Observation, select_norm, summarise_kpi
 from app.models import Anthropometry, Player, Team, TestResult
 
 #: Published reference norms keyed by (kpi_id, age_group, maturity_band or None).
@@ -53,15 +53,21 @@ def _rounded(data: dict, digits: int = 3) -> dict:
     return out
 
 
-def player_kpi_summary(db: Session, player: Player) -> dict:
+def field_test_results(db: Session, player: Player, maturity: str) -> list[KpiResult]:
+    """Full-precision results of the test battery (also the input of rules R-01..R-04)."""
     age_group = player.team.age_group
-    maturity = latest_maturity_band(db, player)
     cohort = cohort_latest_values(db, age_group)
     obs: dict[str, list[Observation]] = defaultdict(list)
     for r in player.test_results:
         obs[r.kpi_id].append(Observation(r.tested_on, r.value))
-    items = []
+    results = []
     for kpi_id in FIELD_TEST_KPIS:
         norm = select_norm(kpi_id, age_group, maturity, REFERENCE_NORMS, cohort.get(kpi_id, []))
-        items.append(_rounded(summarise_kpi(kpi_id, obs.get(kpi_id, []), norm).to_dict()))
-    return {"player_id": player.id, "age_group": age_group, "maturity_band": maturity, "kpis": items}
+        results.append(summarise_kpi(kpi_id, obs.get(kpi_id, []), norm))
+    return results
+
+
+def player_kpi_summary(db: Session, player: Player) -> dict:
+    maturity = latest_maturity_band(db, player)
+    items = [_rounded(r.to_dict()) for r in field_test_results(db, player, maturity)]
+    return {"player_id": player.id, "age_group": player.team.age_group, "maturity_band": maturity, "kpis": items}

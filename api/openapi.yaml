@@ -54,7 +54,7 @@ paths:
     post:
       summary: Record a training session with per-player RPE and attendance
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/SessionCreate'}}}}
-      responses: {'201': {description: Created, load computed as RPE x duration}}
+      responses: {'201': {description: 'Created, load computed as RPE x duration'}}
   /imports/csv:
     post:
       summary: Import CSV (tests, sessions or external load) and get a validation report
@@ -69,13 +69,13 @@ paths:
     get:
       summary: Generate/read recommendations with explanations
       parameters: [{name: playerId, in: path, required: true, schema: {type: string, format: uuid}}]
-      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Recommendation'}}}}}}
+      responses: {'200': {description: OK, content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/Recommendation'}}}}}, '403': {description: Not your team}, '404': {description: Not found}, '503': {description: Rule file is misconfigured}}
   /recommendations/{id}/decision:
     post:
       summary: Coach decision on a recommendation
       parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/Decision'}}}}
-      responses: {'201': {description: Stored}}
+      responses: {'201': {description: Stored, content: {application/json: {schema: {$ref: '#/components/schemas/DecisionRecord'}}}}, '403': {description: Not your team or read-only role}, '404': {description: Not found}, '409': {description: A decision is already recorded}, '422': {description: Validation error}}
 components:
   securitySchemes: {bearerAuth: {type: http, scheme: bearer}}
   schemas:
@@ -129,5 +129,9 @@ components:
     Recommendation:
       type: object
       required: [id, rule_id, text, rationale, inputs, rule_set_version]
-      properties: {id: {type: string}, rule_id: {type: string, example: R-01}, text: {type: string}, rationale: {type: string}, inputs: {type: object}, rule_set_version: {type: string}}
-    Decision: {type: object, required: [outcome], properties: {outcome: {type: string, enum: [accepted, modified, rejected]}, comment: {type: string}}}
+      properties: {id: {type: string}, rule_id: {type: string, example: R-01}, text: {type: string}, rationale: {type: string}, inputs: {type: object}, rule_set_version: {type: string}, created_at: {type: string, format: date-time}, decision: {nullable: true, allOf: [{$ref: '#/components/schemas/DecisionRecord'}]}}
+    Decision: {type: object, required: [outcome], properties: {outcome: {type: string, enum: [accepted, modified, rejected]}, comment: {type: string, nullable: true, maxLength: 2000}}}
+    DecisionRecord:
+      type: object
+      required: [id, recommendation_id, user_id, outcome, decided_at]
+      properties: {id: {type: string, format: uuid}, recommendation_id: {type: string, format: uuid}, user_id: {type: string, format: uuid}, outcome: {type: string, enum: [accepted, modified, rejected]}, comment: {type: string, nullable: true}, decided_at: {type: string, format: date-time}}
