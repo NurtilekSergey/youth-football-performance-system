@@ -20,6 +20,8 @@ services:
       DATABASE_URL: postgresql://yfpm:yfpm@db:5432/yfpm
       APP_SECRET_KEY: ${APP_SECRET_KEY:-change-me-local-only}
       CORS_ALLOWED_ORIGINS: http://localhost:5173
+      RULES_FILE: /config/recommendation-rules.yaml
+    volumes: ["./config/recommendation-rules.yaml:/config/recommendation-rules.yaml:ro"]
     ports: ["8000:8000"]
     depends_on:
       db: {condition: service_healthy}

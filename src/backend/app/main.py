@@ -1,11 +1,16 @@
 """FastAPI application entry point: `uvicorn app.main:app --reload`."""
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
+import logging
 
-from app.api.routes import auth, players, sessions, teams
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from app.api.routes import auth, players, recommendations, sessions, teams
 from app.core.config import get_settings
+from app.rules import RuleSetError
 
 API_PREFIX = "/api/v1"
+logger = logging.getLogger(__name__)
 
 
 def create_app() -> FastAPI:
@@ -27,7 +32,12 @@ def create_app() -> FastAPI:
     def health() -> dict:
         return {"status": "ok"}
 
-    for module in (auth, teams, players, sessions):
+    @app.exception_handler(RuleSetError)
+    def rule_set_error(_: Request, exc: RuleSetError) -> JSONResponse:
+        logger.error("Recommendation rules cannot be used: %s", exc)
+        return JSONResponse({"detail": "Recommendation rules are misconfigured, see the server log"}, status_code=503)
+
+    for module in (auth, teams, players, sessions, recommendations):
         app.include_router(module.router, prefix=API_PREFIX)
     return app
 

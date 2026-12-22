@@ -198,6 +198,14 @@ class Recommendation(Base):
     inputs: Mapped[dict] = mapped_column(JSON)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
+    player: Mapped[Player] = relationship()
+    rule_set: Mapped[RuleSet] = relationship(lazy="joined")
+    decision: Mapped[Decision | None] = relationship(lazy="selectin", passive_deletes=True)
+
+    @property
+    def rule_set_version(self) -> str:
+        return self.rule_set.version
+
 
 class Decision(Base):
     __tablename__ = "decision"

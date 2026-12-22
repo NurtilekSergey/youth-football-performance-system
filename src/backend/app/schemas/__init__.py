@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, model_validator
@@ -178,3 +178,30 @@ class KpiSummary(BaseModel):
     age_group: str
     maturity_band: str
     kpis: list[KpiItem]
+
+
+class DecisionCreate(BaseModel):
+    outcome: Literal["accepted", "modified", "rejected"]
+    comment: str | None = Field(default=None, max_length=2000)
+
+
+class DecisionOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    recommendation_id: uuid.UUID
+    user_id: uuid.UUID
+    outcome: str
+    comment: str | None
+    decided_at: datetime
+
+
+class RecommendationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    rule_id: str
+    text: str
+    rationale: str
+    inputs: dict
+    rule_set_version: str
+    created_at: datetime
+    decision: DecisionOut | None
